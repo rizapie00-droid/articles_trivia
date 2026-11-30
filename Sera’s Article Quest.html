@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sera’s Article Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffe6f2;--card:#fff7fb;--ink:#5a2a4a;--pink:#ff4fa3;--soft:#ffc2e0;--ok:#3fbf7f;--bad:#e5484d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a1224;--card:#3b1a33;--ink:#ffe0f0;--soft:#7a3a63;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:24px/1.25 VT323,monospace;min-height:100vh}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--pink);color:#fff;border-bottom:4px solid var(--ink)}
+h1{font:12px 'Press Start 2P',monospace;margin:0}
+nav button{font:9px 'Press Start 2P',monospace;margin-left:4px;padding:8px;border:3px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+nav button.on{background:var(--soft)}
+main{max-width:820px;margin:0 auto;padding:16px}
+canvas,.px{image-rendering:pixelated}
+.box{background:var(--card);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--pink);padding:14px;margin-bottom:16px}
+.btn{font:11px 'Press Start 2P',monospace;padding:12px 14px;border:4px solid var(--ink);background:var(--pink);color:#fff;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.stage{display:flex;justify-content:center;align-items:flex-end;gap:24px;min-height:150px;font-size:80px;background:linear-gradient(var(--soft),var(--card));border:4px solid var(--ink);margin-bottom:12px;padding:10px}
+.bob{animation:bob 1.2s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.say{min-height:120px;font-size:28px}.say b{font:11px 'Press Start 2P',monospace;color:var(--pink);display:block;margin-bottom:8px}
+.opts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.scene{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;font-size:44px;min-height:120px;background:var(--soft);border:4px solid var(--ink);padding:10px;margin-bottom:10px}
+.dim{opacity:.45;font-size:32px}.glow{font-size:72px;filter:drop-shadow(0 0 10px #ff4fa3) drop-shadow(0 0 4px #fff);animation:bob 1s steps(2) infinite}
+.sent{font-size:34px;text-align:center;margin:8px 0}
+.gap{display:inline-block;min-width:64px;border-bottom:4px solid var(--pink);text-align:center;color:var(--pink)}
+.gap.cur{background:var(--soft)}.gap.done{color:var(--ok);border-color:var(--ok)}
+.fb{min-height:34px;text-align:center;font-size:26px}
+.forks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fork{font:14px 'Press Start 2P',monospace;padding:14px 4px;border:4px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:4px 4px 0 var(--pink)}
+.road{height:140px;display:flex;justify-content:center;align-items:flex-end;background:repeating-linear-gradient(90deg,transparent 0 40px,var(--soft) 40px 44px);margin-top:10px}
+#ang{transition:transform .6s steps(8)}
+.shake{animation:sh .3s 2}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.prog{font:10px 'Press Start 2P',monospace;display:flex;justify-content:space-between;margin-bottom:8px}
+</style></head><body>
+<header><h1>🎀 Sera’s Article Quest</h1><nav id="nav"></nav></header>
+<main id="m"></main>
+<script>
+const $=(s)=>document.querySelector(s);
+const M=$('#m');
+// ---- pixel angel ----
+const ROWS=["....gggggggg....","....rhhhhhhr....","....hssssssh....","..wwhsesseshww..","..wwhsssssshww..",".wwwhhsrrshhwww.",".wwwwhddddddhwww","wwwwddddddddwwww",".wwwddrrrrddwww.","..wwddddddddww..","...wddddddddw...","....dddddddd....","...dddddddddd...","..dddddddddddd..","..rdrdrdrdrdrd..","....ss....ss...."];
+const PAL={g:'#ffd86b',r:'#ff4fa3',h:'#ffb3d9',s:'#ffe0d0',e:'#5a2a4a',w:'#f1e6ff',d:'#ffc2e0'};
+function angel(px=6){const c=document.createElement('canvas');c.width=16*px;c.height=16*px;c.className='px';const x=c.getContext('2d');
+ROWS.forEach((r,y)=>[...r].forEach((k,i)=>{if(PAL[k]){x.fillStyle=PAL[k];x.fillRect(i*px,y*px,px,px)}}));return c}
+// ---- audio (Web Audio, no files) ----
+const AU=(()=>{let c,mg,mus,on=true,run=0,step=0,nxt=0,tm;
+const N=m=>440*Math.pow(2,(m-69)/12);
+const CH=[[60,64,67,72],[57,60,64,69],[53,57,60,65],[55,59,62,67]],PT=[0,1,2,3,2,1,2,3];
+function tone(f,t,d,ty,v,dst){const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dst);o.start(t);o.stop(t+d+.05)}
+function sched(){while(nxt<c.currentTime+.3){const k=step%8,ch=CH[Math.floor(step/8)%4];tone(N(ch[PT[k]]),nxt,1.2,'triangle',.05,mus);if(k==0)tone(N(ch[0]-24),nxt,1.8,'sine',.08,mus);if(k==6&&step%16==6)tone(N(ch[3]+12),nxt,1.5,'sine',.025,mus);step++;nxt+=.42}}
+function start(){if(!c){c=new (window.AudioContext||window.webkitAudioContext)();mg=c.createGain();mg.gain.value=.8;mg.connect(c.destination);mus=c.createGain();mus.gain.value=.6;mus.connect(mg)}c.resume();if(on&&!run){run=1;nxt=c.currentTime+.1;tm=setInterval(sched,100)}}
+function toggle(){on=!on;if(!on){clearInterval(tm);run=0}else start();nav()}
+function sfx(n){if(!c||!on)return;const t=c.currentTime;
+if(n=='sparkle')[84,88,91,96].forEach((m,i)=>tone(N(m),t+i*.06,.4,'sine',.1,mg));
+if(n=='good'){[76,79,83,88,91].forEach((m,i)=>tone(N(m),t+i*.07,.5,'triangle',.12,mg));tone(N(100),t+.35,.6,'sine',.05,mg)}
+if(n=='bad'){tone(N(55),t,.25,'sine',.15,mg);tone(N(52),t+.12,.3,'sine',.12,mg)}
+if(n=='tick')tone(N(96),t,.05,'square',.02,mg);
+if(n=='fanfare')[72,76,79,84,88,91,96].forEach((m,i)=>tone(N(m),t+i*.1,.7,'triangle',.12,mg));
+if(n=='whoosh'){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(1400,t+.5);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.06,t+.2);g.gain.exponentialRampToValueAtTime(.0001,t+.55);o.connect(g);g.connect(mg);o.start(t);o.stop(t+.6)}}
+return{start,toggle,sfx,isOn:()=>on}})();
+addEventListener('pointerdown',()=>AU.start());
+// ---- nav ----
+let cur=1;
+function nav(){$('#nav').innerHTML=[1,2,3].map(i=>`<button class="${i==cur?'on':''}" onclick="go(${i})">${i}</button>`).join('')+`<button onclick="AU.toggle()">${AU.isOn()?'🔊':'🔇'}</button>`;}
+function go(i){cur=i;nav();[0,s1,s2,s3][i]()}
+// ---- stage 1: visual novel ----
+const VN=[
+["🏰","Hi, I’m Sera, guardian angel of tiny words! Today we meet three little tickets: a, an and the."],
+["📜","Fly back 1,300 years to Old English. Back then the word for ONE was ān."],
+["🎀","ān = ONE single pink ribbon. People mumbled it for centuries: ān → an → a. The ribbon got shorter, but it still means one!"],
+["🌉","Why an? Before a vowel sound, a and the next word would crash. English kept the n as a little bridge: an apple, an hour (silent h!)."],
+["🔦","Now the. Old English had many pointing words: se, sēo, þæt… our word that. Imagine a flashlight saying: THAT one!"],
+["💡","Over time the endings fell off like loose buttons, and all the flashlights merged into one: the. It means: we both know which one!"],
+["🎀🔦","So: a = one of many, a new ribbon. the = THE one, lit up, we both see it."],
+["☁️","Sometimes there’s no ticket at all: music, coffee, children in general. No ribbon, no flashlight. That’s the zero article, ∅."],
+["⭐","Ready to practise? Let’s go to Stage 2!"]];
+let vi=0,timer;
+function s1(){vi=0;M.innerHTML=`<div class="stage"><div class="bob" id="sp"></div><div id="side"></div></div><div class="box say" id="say"></div><div class="opts"><button class="btn" id="nx">NEXT ▶</button></div>`;
+$('#sp').append(angel(8));line();$('#nx').onclick=()=>{if(timer){skip();return}vi++;vi<VN.length?line():go(2)}}
+function line(){AU.sfx('sparkle');const[e,t]=VN[vi];$('#side').textContent=e;$('#side').className='bob';const el=$('#say');el.innerHTML='<b>SERA</b><span></span>';const sp=el.querySelector('span');let i=0;
+timer=setInterval(()=>{sp.textContent=t.slice(0,++i);if(i%3==0)AU.sfx('tick');if(i>=t.length){clearInterval(timer);timer=0}},28);el._t=t}
+function skip(){clearInterval(timer);timer=0;const el=$('#say');el.querySelector('span').textContent=el._t}
+// ---- stage 2: picture game ----
+const P=[["🍰","a","I want ___ cake. (Any cake, I don’t mind.)","Many cakes, no special one: any one will do, so a."],
+["🍰","the","Can I try ___ cake? (We both see it.)","Both people look at one particular cake: the."],
+["🍎","an","She ate ___ apple. (Any apple.)","Any one of many, and apple starts with a vowel sound: an."],
+["🌞","the","___ sun is hot today.","There is only one sun, everybody knows which: the."],
+["🚪","a","I opened ___ door and walked in. (Some door.)","A new door, one of many: a."],
+["🚪","the","Please close ___ door. (The open one next to us.)","We both see which door: the."],
+["🕐","an","I’ll be there in ___ hour.","Silent h, vowel sound /aʊ/: an."],
+["🌙","the","Look at ___ moon!","Only one moon, so the."]];
+let pi=0,ps=0;
+function s2(){pi=0;ps=0;r2()}
+function r2(){if(pi>=P.length){M.innerHTML=`<div class="box" style="text-align:center"><div id="sp" class="bob"></div><p>Stage 2 score: ${ps}/${P.length} 🎀</p><button class="btn" onclick="go(3)">STAGE 3 ▶</button></div>`;$('#sp').append(angel(8));return}
+const[e,a,s,ex]=P[pi];const the=a=='the';
+const scene=the?`<span style="font-size:48px">🧍</span><span class="glow">${e}</span><span style="font-size:48px">🧍‍♀️</span><div style="width:100%;text-align:center;font-size:24px">👀 We BOTH see this one: lit up! 🔦</div>`:
+`${[1,2,3,4,5].map(()=>`<span class="dim">${e}</span>`).join('')}<span style="font-size:48px">❓</span><div style="width:100%;text-align:center;font-size:24px">🎀 Many possible ones: any one!</div>`;
+M.innerHTML=`<div class="prog"><span>ROUND ${pi+1}/${P.length}</span><span>⭐ ${ps}</span></div><div class="scene">${scene}</div><div class="box sent">${s.replace('___','<span class="gap cur">&nbsp;&nbsp;&nbsp;</span>')}</div><div class="opts">${['a','an','the'].map(k=>`<button class="btn" data-k="${k}">${k}</button>`).join('')}</div><div class="fb" id="fb"></div>`;
+let tries=0;M.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(b.dataset.k==a){AU.sfx('good');if(!tries)ps++;$('#fb').innerHTML=`<span style="color:var(--ok)">✔ ${ex}</span> <button class="btn" id="n2">NEXT</button>`;$('#n2').onclick=()=>{pi++;r2()}}else{tries++;AU.sfx('bad');$('#fb').innerHTML='<span style="color:var(--bad)">✘ Not quite, look at the picture again!</span>'}})}
+// ---- stage 3: sentence drills ----
+const S=["I have [a] dog.","She is [an] English teacher.","He wants to buy [a] new phone.","There is [an] apple on the table.","My brother is [a] doctor.","We watched [an] interesting film yesterday.","She needs [an] umbrella.","Tom lives in [a] small apartment.","I saw [an] elephant at the zoo.","He is [a] good student.","She bought [an] orange.","There is [a] book in my bag.","He asked me [an] easy question.","They have [a] beautiful garden.","She studies at [a] university in London.","I’ll be back in [an] hour.","He is [an] honest person.","I saw [a] cat in the garden, and [the] cat was sleeping.","Could you close [the] door of this room, please?","My sister wants to become [an] engineer.","He bought [a] used car last week.","We stayed in [a] hotel; [the] hotel had a swimming pool.","[The] sun is shining brightly today.","She gave me [a] useful piece of advice.","He is [a] European citizen.","This is [the] most expensive restaurant in our town.","I need [a] one-way ticket to Paris.","She has [an] MBA from a British university.","I love listening to [0] music.","[The] music coming from the apartment upstairs kept me awake all night.","[0] children need love and attention.","[The] children in my class are preparing for an exam.","We need [0] information about the new course.","[The] information you sent me yesterday was extremely helpful.","Could I have [a] coffee and a sandwich, please?","[0] coffee contains caffeine.","Studying abroad was [an] unforgettable experience.","You need [0] experience to apply for this position.","She is [a] friend of mine.","You are [the] only person who knows my secret.","This is [the] first time I’ve visited Italy.","We usually have [0] dinner at seven.","The children go to [0] school to learn, but their parents went to [the] school yesterday to meet the head teacher.","After breaking his leg, Jack spent three days in [0] hospital, and his wife visited him at [the] hospital where he was being treated.","I’m exhausted, so I’m going to [0] bed early tonight.","[The] bed in the guest room is surprisingly comfortable.","We decided to travel by [0] train.","Unfortunately, [the] train we had booked was cancelled.","[0] Mount Everest is located in [the] Himalayas.","She moved from [the] Netherlands to [0] Germany.","[The] Nile flows through Egypt.","They spent their holiday near [0] Lake Geneva.","I can’t talk right now because I’m at [0] work.","My grandfather taught me how to play [0] chess.","The government should provide more support for [the] elderly.","He has lived in both [the] United States and [0] Canada.","I don’t need the original document; [the] copy that shows both signatures will do.","Despite having had no formal training, she has [a] remarkably good command of English.","[The] number of complaints has increased significantly, although [a] number of customers have praised the new service.","Of the two proposals, this one is clearly [the] more practical.","We tried to make [the] most of [the] little time we had left.","There’s [a] Mr Thompson on the phone for you, but I have no idea who he is.","After months of unemployment, he finally found [0] work, but [the] work he was offered paid very little.","The soldier was taken [0] prisoner and remained in captivity for several months.","They met at [a] dinner held in her honour, although neither of them had eaten [0] dinner beforehand.","It was so serious [an] error that the entire report had to be rewritten.","She is too experienced [a] negotiator to fall for such an obvious trick.","Within a few years, he went from being [a] nobody to being [a] household name.","Rather than receiving a fixed monthly salary, the employees are paid by [the] hour.","It was [a] most unusual request, although it was by no means [the] most unusual request I had ever received."];
+let si=0,gi=0,sc=0,wr=0,filled=[];
+function s3(){si=0;sc=0;r3()}
+function r3(){if(si>=S.length){AU.sfx('fanfare');M.innerHTML=`<div class="box" style="text-align:center"><div id="sp" class="bob"></div><p>All done! First-try gaps: ${sc} 🎀</p><button class="btn" onclick="go(1)">REPLAY ▶</button></div>`;$('#sp').append(angel(8));return}
+gi=0;wr=0;filled=[];M.innerHTML=`<div class="prog"><span>SENTENCE ${si+1}/${S.length}</span><span>⭐ ${sc}</span></div><div class="box sent" id="st"></div><div class="fb" id="fb">Lead Sera to the right fork!</div><div class="forks">${[['a','a'],['an','an'],['the','the'],['∅','0']].map(([l,v])=>`<button class="fork" data-v="${v}">${l}</button>`).join('')}</div><div class="road"><div id="ang"></div></div>`;
+$('#ang').append(angel(7));draw();M.querySelectorAll('.fork').forEach(b=>b.onclick=()=>pick(b))}
+function parts(){const t=S[si].split(/\[(a|an|the|0)\]/);return t}
+function draw(){const t=parts();let g=-1;$('#st').innerHTML=t.map((x,i)=>{if(i%2==0)return x;g++;return g<gi?`<span class="gap done">${x=='0'?'∅':x}</span>`:`<span class="gap ${g==gi?'cur':''}">&nbsp;</span>`}).join('')}
+function pick(b){AU.sfx('whoosh');const t=parts(),ans=t[1+gi*2],a=$('#ang'),A=a.getBoundingClientRect(),B=b.getBoundingClientRect();
+a.style.transform=`translate(${B.left+B.width/2-A.left-A.width/2}px,${B.bottom-A.bottom-20}px)`;
+M.querySelectorAll('.fork').forEach(x=>x.disabled=true);
+setTimeout(()=>{const ok=b.dataset.v==ans;
+if(ok){AU.sfx('good');if(!wr)sc++;gi++;wr=0;$('#fb').innerHTML='<span style="color:var(--ok)">✔ Yes!</span>';draw();
+setTimeout(()=>{a.style.transform='';if(gi>=(t.length-1)/2){si++;r3()}else M.querySelectorAll('.fork').forEach(x=>x.disabled=false)},700)}
+else{AU.sfx('bad');wr++;a.classList.add('shake');$('#fb').innerHTML=wr>=2?`<span style="color:var(--bad)">✘ The answer is: ${ans=='0'?'∅ (no article)':ans}</span>`:'<span style="color:var(--bad)">✘ Oops, try another fork!</span>';
+setTimeout(()=>{a.classList.remove('shake');a.style.transform='';M.querySelectorAll('.fork').forEach(x=>x.disabled=false)},700)}},650)}
+go(1);
+</script></body></html>
